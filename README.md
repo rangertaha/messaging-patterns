@@ -107,7 +107,7 @@ rangertaha@coder:~/messaging-patterns/basic$ python consumer.py
 The Queue in this setup is the RabbitMQ server, which communicates using the
 AMQP protocol. It receives and stores messages, allowing the consumer to pick
 them up whenever it's ready. Think of it like texting a friend whose phone is
-off—your messages are held in the Queue until your friend turns their phone
+off. Your messages are held in the Queue until your friend turns their phone
 back on and receives them.
 
 ```python
@@ -238,7 +238,7 @@ if __name__ == '__main__':
 
 Here, I'm running three separate instances of **consumer.py** in different
 terminal windows. Notice that the numbers at the beginning of each line are
-unique—each consumer receives a different message from the set sent by the
+unique: each consumer receives a different message from the set sent by the
 producer. Each consumer processes one message, waits for one second, and then
 repeats the process.
 
@@ -360,7 +360,7 @@ rangertaha@coder:~/messaging-patterns/pubsub$ python producer.py
 
 The producer doesn't send messages directly to a queue; instead, it sends them
 to an exchange. The exchange receives messages from producers and decides how
-to route them—either by delivering them to one or more queues or by discarding
+to route them, either by delivering them to one or more queues or by discarding
 them. This routing behavior depends on the type of exchange. The available
 exchange types are: **direct**, **topic**, **headers** and **fanout**.
 
@@ -871,7 +871,7 @@ fib(30) = 832040 received
 
 # Brokerless Patterns: ZeroMQ and nanomsg
 
-All of the patterns above rely on a **broker**—the RabbitMQ server sits in the
+All of the patterns above rely on a **broker**. The RabbitMQ server sits in the
 middle, storing and routing every message. [ZeroMQ](https://zeromq.org/) and
 [nanomsg](https://nanomsg.org/) (and its successor
 [NNG](https://nng.nanomsg.org/)) take the opposite approach: they are
@@ -879,7 +879,7 @@ middle, storing and routing every message. [ZeroMQ](https://zeromq.org/) and
 connect directly to each other, and the messaging pattern is built into the
 **socket type** itself. nanomsg calls these patterns *scalability protocols*.
 
-The trade-off: without a broker there is no central persistence—if nobody is
+The trade-off: without a broker there is no central persistence. If nobody is
 connected, messages are dropped or queued only in the sender's memory. In
 exchange you get far lower latency, no single point of failure, and no
 infrastructure to operate.
@@ -893,10 +893,10 @@ How the patterns map to what we built with RabbitMQ:
 | Publish/Subscribe         | PUB → SUB             | PUBSUB                  |
 | Routing / Topics          | PUB → SUB (prefix)    | PUBSUB (prefix)         |
 | RPC                       | REQ ↔ REP             | REQREP                  |
-| — (no equivalent)         | PAIR                  | PAIR                    |
-| — (no equivalent)         | ROUTER / DEALER       | —                       |
-| — (no equivalent)         | —                     | BUS                     |
-| — (no equivalent)         | —                     | SURVEY                  |
+| - (no equivalent)         | PAIR                  | PAIR                    |
+| - (no equivalent)         | ROUTER / DEALER       | -                       |
+| - (no equivalent)         | -                     | BUS                     |
+| - (no equivalent)         | -                     | SURVEY                  |
 
 The Python snippets below use [pyzmq](https://pyzmq.readthedocs.io/) for the
 ZeroMQ patterns and [pynng](https://pynng.readthedocs.io/) for the
@@ -905,7 +905,7 @@ nanomsg-only patterns (`pip install pyzmq pynng`).
 ## Pair (PAIR)
 
 The simplest pattern: an exclusive one-to-one channel between exactly two
-peers. There is no routing and no fan-out—whatever one side sends, the other
+peers. There is no routing and no fan-out. Whatever one side sends, the other
 receives. Useful for connecting two threads or two processes that need a
 bidirectional pipe with message boundaries.
 
@@ -931,7 +931,7 @@ print(a.recv())  # b'pong'              # b.send(b'pong')
 The brokerless equivalent of the RPC pattern. A **REQ** socket sends a request
 and blocks until the reply arrives; a **REP** socket receives a request and
 must answer it before it can receive the next one. The sockets enforce this
-strict send→receive→send lockstep—breaking it raises an error. A REQ socket
+strict send→receive→send lockstep, and breaking it raises an error. A REQ socket
 connected to several REP servers round-robins its requests between them.
 
 ```mermaid
@@ -965,9 +965,9 @@ the asynchronous versions. A ROUTER socket prepends an identity frame to every
 message it receives, so it knows which peer to route each reply back to; a
 DEALER fair-queues outgoing messages across its connections.
 
-The classic use is a small broker connecting N clients to M workers—ZeroMQ's
-answer to the worker-queue pattern, with the broker being ~10 lines of your
-own code instead of a server product:
+The classic use is a small broker connecting N clients to M workers. It's ZeroMQ's
+answer to the worker-queue pattern, with the broker being about 10 lines of
+your own code instead of a server product:
 
 ```mermaid
 flowchart LR
@@ -992,21 +992,21 @@ backend.bind('tcp://*:5560')     # workers connect here
 zmq.proxy(frontend, backend)     # shuttle messages both ways forever
 ```
 
-Clients and workers are unchanged REQ/REP programs—they just connect to the
+Clients and workers are unchanged REQ/REP programs. They just connect to the
 broker instead of each other, and the pool can scale on either side.
 
 ## Publish/Subscribe (PUB/SUB)
 
 Same idea as the RabbitMQ fanout/topic exchanges, without the exchange. A
 **PUB** socket broadcasts every message to all connected **SUB** sockets, and
-each subscriber filters by **topic prefix**—subscribing to `kern.` delivers
+each subscriber filters by **topic prefix**. Subscribing to `kern.` delivers
 `kern.critical` and `kern.info` alike, so you get routing and topics in one
 pattern. Filtering happens at the publisher side in modern ZeroMQ, so
 unwanted messages never cross the wire.
 
 Two things to know: a subscriber receives nothing until it sets at least one
 subscription (`''` subscribes to everything), and a **slow joiner** misses
-messages published before its connection finished—there is no queue holding
+messages published before its connection finished. There is no queue holding
 messages for absent consumers, unlike RabbitMQ.
 
 ```mermaid
@@ -1032,7 +1032,7 @@ pub.send(b'app.info user logged in')    # only the kern.* message arrives
 To scale beyond one publisher, ZeroMQ adds **XPUB/XSUB**: raw versions of
 PUB/SUB that expose subscription messages, letting you build a forwarding
 proxy so many publishers reach many subscribers through one well-known
-address—a broker-shaped topology, but still just your own process running
+address. It's a broker-shaped topology, but still just your own process running
 `zmq.proxy(xsub, xpub)`.
 
 ## Pipeline (PUSH/PULL)
@@ -1070,7 +1070,7 @@ Unlike the RabbitMQ worker queue there are no acknowledgements: if a worker
 dies mid-task, its message is lost. Durability is what the broker was buying
 you.
 
-## Bus (BUS — nanomsg)
+## Bus (BUS, nanomsg)
 
 A many-to-many mesh with no distinguished roles: every peer on the bus sends
 to and receives from every other peer, and a message is delivered to everyone
@@ -1100,12 +1100,12 @@ bus.send(b'node-1 joined')           # everyone else receives this
 print(bus.recv())                    # messages from any other peer
 ```
 
-## Survey (SURVEYOR/RESPONDENT — nanomsg)
+## Survey (SURVEYOR/RESPONDENT, nanomsg)
 
 A scatter/gather pattern with a deadline, unique to nanomsg/NNG. The
 **surveyor** broadcasts a question to every connected **respondent**, then
 collects answers until the survey deadline expires; late answers are
-discarded. It's the inverse of pub/sub—one-to-many *with replies*—and fits
+discarded. It's the inverse of pub/sub (one-to-many *with replies*) and fits
 service discovery, voting/consensus, and "who is alive?" health checks.
 
 ```mermaid
@@ -1119,7 +1119,7 @@ sequenceDiagram
     S->>R3: who has capacity?
     R1->>S: node-1: 4 slots
     R3->>S: node-3: 2 slots
-    Note over S: deadline expires — node-2 never answered
+    Note over S: deadline expires, node-2 never answered
 ```
 
 ```python
@@ -1143,5 +1143,5 @@ Reach for a **broker** (RabbitMQ) when messages must survive restarts, when
 producers and consumers aren't online at the same time, or when you want
 central visibility into queues. Reach for **ZeroMQ/nanomsg** when you're
 wiring components of one system together and want minimal latency and zero
-infrastructure—the pattern lives in the socket, and the "broker", if you need
+infrastructure. The pattern lives in the socket, and the "broker", if you need
 one at all, is a few lines of your own code.
