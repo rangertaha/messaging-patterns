@@ -206,6 +206,25 @@ def test_rpc_server_replies_with_correlation_id(channel, capsys):
     assert capsys.readouterr().out == 'fib(10) requested\n'
 
 
+@pytest.mark.parametrize('body', [b'abc', b'', b'-3', b'1.5'])
+def test_rpc_server_rejects_invalid_requests(body, channel):
+    server = load('rpc', 'server')
+    s = server.Server()
+    props = pika.BasicProperties(reply_to='amq.gen-reply', correlation_id='abc')
+    s.callback(channel, DELIVER, props, body)
+    channel.basic_reject.assert_called_once_with(delivery_tag=7, requeue=False)
+    channel.basic_publish.assert_not_called()
+    channel.basic_ack.assert_not_called()
+
+
+def test_rpc_server_rejects_requests_without_reply_to(channel):
+    server = load('rpc', 'server')
+    s = server.Server()
+    s.callback(channel, DELIVER, pika.BasicProperties(), b'10')
+    channel.basic_reject.assert_called_once_with(delivery_tag=7, requeue=False)
+    channel.basic_publish.assert_not_called()
+
+
 def test_rpc_server_serve(connection, channel, ctrl_c, capsys):
     run_script('rpc', 'server.py')
     channel.queue_declare.assert_called_once_with(queue='rpc')

@@ -141,3 +141,22 @@ def test_rpc(rpc):
     assert c.call(30, timeout=5) == 832040
     assert c.call(10, timeout=5) == 55
     c.close()
+
+
+def wait_for_messages(admin, queue, count, timeout=5.0):
+    deadline = time.monotonic() + timeout
+    while admin.queue_declare(queue=queue, passive=True).method.message_count != count:
+        assert time.monotonic() < deadline, f'{queue} never had {count} messages'
+        time.sleep(0.05)
+
+
+def test_rpc_server_survives_bad_request(rpc, admin):
+    client, start = rpc
+    admin.queue_declare(queue='rpc')
+    admin.basic_publish(exchange='', routing_key='rpc', body='not a number')
+    wait_for_messages(admin, 'rpc', 1)
+    start()
+    c = client.Client()
+    assert c.call(5, timeout=5) == 5
+    wait_for_messages(admin, 'rpc', 0)
+    c.close()
