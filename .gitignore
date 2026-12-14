@@ -1,11 +1,23 @@
+__pycache__/
 *.py[co]
-~$
-.swp$
-.db$
+*.swp
+*.db
 /env
+/.venv
 
-# setuptools stuff
-*.egg-info
+# tooling
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+docs/_build/
 
 # IDE files
 /.idea
+
+# plans
+plans/
+PLAN.md
+*.plan.md

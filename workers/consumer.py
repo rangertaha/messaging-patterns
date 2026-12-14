@@ -3,6 +3,7 @@
 A worker that processes one message at a time and acknowledges it when done.
 Run several instances to spread the work across workers.
 """
+
 __author__ = 'rangertaha <rangertaha@gmail.com>'
 import time
 

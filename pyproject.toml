@@ -1,0 +1,75 @@
+[project]
+name = "messaging-patterns"
+version = "0.1.0"
+description = "Example messaging patterns with RabbitMQ and pika"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Rangertaha", email = "rangertaha@gmail.com" }]
+requires-python = ">=3.12"
+dependencies = ["pika>=1.5"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: System :: Networking",
+]
+
+[project.optional-dependencies]
+docs = [
+    "sphinx>=9.0",
+    "furo>=2025.12.19",
+    "myst-parser>=5.0",
+    "sphinxcontrib-mermaid>=2.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/rangertaha/messaging-patterns"
+Documentation = "https://rangertaha.github.io/messaging-patterns/"
+Issues = "https://github.com/rangertaha/messaging-patterns/issues"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4",
+    "pip-audit>=2.10",
+    "pytest>=9.0",
+    "pytest-cov>=7.0",
+    "ruff>=0.17",
+]
+
+[tool.uv]
+# The examples are scripts run from their own directory, not an installable package.
+package = false
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+# The side-by-side snippets in the docs are laid out by hand.
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.ruff.format]
+quote-style = "single"
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+warn_unused_ignores = true
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+markers = ["integration: needs a running RabbitMQ broker"]
+filterwarnings = ["error::DeprecationWarning"]
+
+[tool.coverage.run]
+source = ["basic", "workers", "pubsub", "routing", "topics", "rpc"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true

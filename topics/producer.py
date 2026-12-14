@@ -2,6 +2,7 @@
 """
 A producer is a user application that sends messages
 """
+
 __author__ = 'rangertaha <rangertaha@gmail.com>'
 import sys
 from datetime import datetime
@@ -11,14 +12,13 @@ from exchange import Exchange
 
 class Producer(Exchange):
     def __init__(self, topic):
-        Exchange.__init__(self, exchange='exchange_002',
-                          exchange_type='topic')
+        Exchange.__init__(self, exchange='exchange_002', exchange_type='topic')
         self.topic = topic
 
     def send(self, msg):
-        self.channel.basic_publish(exchange=self.exchange,
-                                   routing_key=self.topic,
-                                   body=msg)
+        self.channel.basic_publish(
+            exchange=self.exchange, routing_key=self.topic, body=msg
+        )
 
 
 if __name__ == '__main__':
