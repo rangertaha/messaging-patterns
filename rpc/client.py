@@ -21,7 +21,7 @@ class Client:
         self.channel = self.connection.channel()
         # Declared here too so a request sent before the server starts waits in
         # the queue instead of being dropped.
-        self.channel.queue_declare(queue=queue)
+        self.channel.queue_declare(queue=queue, durable=True)
         self.queue = queue
 
         self.response = b''

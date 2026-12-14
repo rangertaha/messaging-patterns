@@ -12,7 +12,7 @@ DELIVER = mock.Mock(delivery_tag=7)
 def test_basic_producer_sends_to_basic_queue(channel):
     producer = load('basic', 'producer')
     p = producer.Producer()
-    channel.queue_declare.assert_called_once_with(queue='basic')
+    channel.queue_declare.assert_called_once_with(queue='basic', durable=True)
     p.send('hello')
     channel.basic_publish.assert_called_once_with(
         exchange='', routing_key='basic', body='hello'
@@ -227,7 +227,7 @@ def test_rpc_server_rejects_requests_without_reply_to(channel):
 
 def test_rpc_server_serve(connection, channel, ctrl_c, capsys):
     run_script('rpc', 'server.py')
-    channel.queue_declare.assert_called_once_with(queue='rpc')
+    channel.queue_declare.assert_called_once_with(queue='rpc', durable=True)
     channel.basic_qos.assert_called_once_with(prefetch_count=1)
     channel.basic_consume.assert_called_once()
     connection.close.assert_called_once_with()
@@ -237,7 +237,7 @@ def test_rpc_server_serve(connection, channel, ctrl_c, capsys):
 def test_rpc_client_declares_request_queue(channel):
     client = load('rpc', 'client')
     client.Client()
-    assert mock.call(queue='rpc') in channel.queue_declare.call_args_list
+    assert mock.call(queue='rpc', durable=True) in channel.queue_declare.call_args_list
 
 
 def _reply_with(channel, *replies):
