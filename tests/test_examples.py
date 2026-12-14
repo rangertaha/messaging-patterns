@@ -234,6 +234,12 @@ def test_rpc_server_serve(connection, channel, ctrl_c, capsys):
     assert 'Awaiting RPC requests' in capsys.readouterr().out
 
 
+def test_rpc_client_declares_request_queue(channel):
+    client = load('rpc', 'client')
+    client.Client()
+    assert mock.call(queue='rpc') in channel.queue_declare.call_args_list
+
+
 def _reply_with(channel, *replies):
     """Answer each publish with the next (correlation_id, body) reply."""
     pending = list(replies)

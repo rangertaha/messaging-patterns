@@ -19,6 +19,9 @@ class Client:
     def __init__(self, queue='rpc', host='localhost'):
         self.connection = pika.Connection(pika.ConnectionParameters(host=host))
         self.channel = self.connection.channel()
+        # Declared here too so a request sent before the server starts waits in
+        # the queue instead of being dropped.
+        self.channel.queue_declare(queue=queue)
         self.queue = queue
 
         self.response = b''

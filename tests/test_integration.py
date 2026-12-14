@@ -143,6 +143,18 @@ def test_rpc(rpc):
     c.close()
 
 
+def test_rpc_request_before_server_starts(rpc):
+    client, start = rpc
+    c = client.Client()
+    timer = threading.Timer(0.5, start)
+    timer.start()
+    try:
+        assert c.call(10, timeout=5) == 55
+    finally:
+        timer.join()
+    c.close()
+
+
 def wait_for_messages(admin, queue, count, timeout=5.0):
     deadline = time.monotonic() + timeout
     while admin.queue_declare(queue=queue, passive=True).method.message_count != count:
