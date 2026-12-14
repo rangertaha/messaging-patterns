@@ -20,7 +20,8 @@ class Queue:
             on_close_callback=lambda connection, reason: self.stopped.set(),
         )
         self.channel = self.connection.channel()
-        self.channel.queue_declare(queue=queue)
+        # RabbitMQ 4 refuses non-exclusive queues that aren't durable.
+        self.channel.queue_declare(queue=queue, durable=True)
         self.queue = queue
 
     def send(self, msg):

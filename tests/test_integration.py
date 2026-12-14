@@ -11,7 +11,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('broker')]
 
 
 def test_basic(admin):
-    admin.queue_declare(queue='basic')
+    admin.queue_declare(queue='basic', durable=True)
     admin.queue_purge(queue='basic')
     producer, consumer = load('basic', 'producer', 'consumer')
     p = producer.Producer()
@@ -164,7 +164,7 @@ def wait_for_messages(admin, queue, count, timeout=5.0):
 
 def test_rpc_server_survives_bad_request(rpc, admin):
     client, start = rpc
-    admin.queue_declare(queue='rpc')
+    admin.queue_declare(queue='rpc', durable=True)
     admin.basic_publish(exchange='', routing_key='rpc', body='not a number')
     wait_for_messages(admin, 'rpc', 1)
     start()
