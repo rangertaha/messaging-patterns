@@ -7,18 +7,23 @@ then blocks until the matching response arrives.
 __author__ = 'rangertaha <rangertaha@gmail.com>'
 import logging
 import sys
+import threading
 import uuid
 
 import pika
 
-logging.getLogger('pika').setLevel(logging.CRITICAL)
+logging.getLogger('pika').setLevel(logging.ERROR)
 
 
 class Client:
     def __init__(self, queue='rpc', host='localhost'):
-        self.connection = pika.BlockingConnection(pika.ConnectionParameters(host=host))
+        self.connection = pika.Connection(pika.ConnectionParameters(host=host))
         self.channel = self.connection.channel()
         self.queue = queue
+
+        self.response = b''
+        self.corr_id = None
+        self.answered = threading.Event()
 
         result = self.channel.queue_declare(queue='', exclusive=True)
         self.callback_queue = str(result.method.queue)
@@ -27,15 +32,15 @@ class Client:
             on_message_callback=self.on_response,
             auto_ack=True,
         )
-        self.response = None
-        self.corr_id = None
 
     def on_response(self, ch, method, properties, body):
         if properties.correlation_id == self.corr_id:
             self.response = body
+            self.answered.set()
 
-    def call(self, n):
-        self.response = None
+    def call(self, n, timeout=None):
+        self.response = b''
+        self.answered.clear()
         self.corr_id = str(uuid.uuid4())
         self.channel.basic_publish(
             exchange='',
@@ -45,8 +50,8 @@ class Client:
             ),
             body=str(n),
         )
-        while self.response is None:
-            self.connection.process_data_events(time_limit=1)
+        if not self.answered.wait(timeout):
+            raise TimeoutError(f'no reply to fib({n}) within {timeout} seconds')
         return int(self.response)
 
     def close(self):

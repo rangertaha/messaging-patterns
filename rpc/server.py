@@ -6,15 +6,20 @@ and publishes it back to the client's reply queue.
 
 __author__ = 'rangertaha <rangertaha@gmail.com>'
 import logging
+import threading
 
 import pika
 
-logging.getLogger('pika').setLevel(logging.CRITICAL)
+logging.getLogger('pika').setLevel(logging.ERROR)
 
 
 class Server:
     def __init__(self, queue='rpc', host='localhost'):
-        self.connection = pika.BlockingConnection(pika.ConnectionParameters(host=host))
+        self.stopped = threading.Event()
+        self.connection = pika.Connection(
+            pika.ConnectionParameters(host=host),
+            on_close_callback=lambda connection, reason: self.stopped.set(),
+        )
         self.channel = self.connection.channel()
         self.channel.queue_declare(queue=queue)
         self.queue = queue
@@ -42,7 +47,14 @@ class Server:
         self.channel.basic_qos(prefetch_count=1)
         self.channel.basic_consume(queue=self.queue, on_message_callback=self.callback)
         print('Awaiting RPC requests. Press CTRL+C to exit.')
-        self.channel.start_consuming()
+        try:
+            self.stopped.wait()
+        except KeyboardInterrupt:
+            pass
+        self.connection.close()
+
+    def stop(self):
+        self.stopped.set()
 
 
 if __name__ == '__main__':
