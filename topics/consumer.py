@@ -2,6 +2,7 @@
 """
 A consumer is a user application that receives messages.
 """
+
 __author__ = 'rangertaha <rangertaha@gmail.com>'
 import sys
 
@@ -10,18 +11,17 @@ from exchange import Exchange
 
 class Consumer(Exchange):
     def __init__(self, patterns):
-        Exchange.__init__(self, exchange='exchange_002',
-                          exchange_type='topic')
+        Exchange.__init__(self, exchange='exchange_002', exchange_type='topic')
         self.patterns = patterns
         self.bind()
 
     def bind(self):
         result = self.channel.queue_declare(queue='', exclusive=True)
-        self.queue = result.method.queue
+        self.queue = str(result.method.queue)
         for pattern in self.patterns:
-            self.channel.queue_bind(exchange=self.exchange,
-                                    queue=self.queue,
-                                    routing_key=pattern)
+            self.channel.queue_bind(
+                exchange=self.exchange, queue=self.queue, routing_key=pattern
+            )
 
     def callback(self, ch, method, properties, body):
         print(f'{body.decode()} received')

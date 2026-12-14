@@ -3,6 +3,7 @@
 An RPC client that sends a request with a correlation id and a reply queue,
 then blocks until the matching response arrives.
 """
+
 __author__ = 'rangertaha <rangertaha@gmail.com>'
 import logging
 import sys
@@ -15,16 +16,17 @@ logging.getLogger('pika').setLevel(logging.CRITICAL)
 
 class Client:
     def __init__(self, queue='rpc', host='localhost'):
-        self.connection = pika.BlockingConnection(
-            pika.ConnectionParameters(host=host))
+        self.connection = pika.BlockingConnection(pika.ConnectionParameters(host=host))
         self.channel = self.connection.channel()
         self.queue = queue
 
         result = self.channel.queue_declare(queue='', exclusive=True)
-        self.callback_queue = result.method.queue
-        self.channel.basic_consume(queue=self.callback_queue,
-                                   on_message_callback=self.on_response,
-                                   auto_ack=True)
+        self.callback_queue = str(result.method.queue)
+        self.channel.basic_consume(
+            queue=self.callback_queue,
+            on_message_callback=self.on_response,
+            auto_ack=True,
+        )
         self.response = None
         self.corr_id = None
 
@@ -39,9 +41,10 @@ class Client:
             exchange='',
             routing_key=self.queue,
             properties=pika.BasicProperties(
-                reply_to=self.callback_queue,
-                correlation_id=self.corr_id),
-            body=str(n))
+                reply_to=self.callback_queue, correlation_id=self.corr_id
+            ),
+            body=str(n),
+        )
         while self.response is None:
             self.connection.process_data_events(time_limit=1)
         return int(self.response)

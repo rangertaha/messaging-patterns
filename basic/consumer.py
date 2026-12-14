@@ -2,6 +2,7 @@
 """
 A consumer is a user application that receives messages.
 """
+
 __author__ = 'rangertaha <rangertaha@gmail.com>'
 from queues import Queue
 
