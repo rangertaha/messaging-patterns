@@ -32,7 +32,16 @@ class Server:
         return a
 
     def callback(self, ch, method, properties, body):
-        n = int(body)
+        try:
+            n = int(body)
+        except ValueError:
+            n = -1
+        if n < 0 or not properties.reply_to:
+            # Left unacked, a bad request would hold the only prefetch slot
+            # and the server would never get another message.
+            print(f'{body!r} rejected, expected a non-negative integer and reply_to')
+            ch.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
+            return
         print(f'fib({n}) requested')
         response = self.fib(n)
         ch.basic_publish(
